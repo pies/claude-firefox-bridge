@@ -1,0 +1,15 @@
+{
+  "categories": ["web-development", "tabs"],
+  "summary": {
+    "en-US": "Lets Claude Code read and use the Firefox tabs you give it: open pages, read them, click, type and take screenshots. Needs the free bridge program from GitHub."
+  },
+  "description": {
+    "en-US": "Browser Bridge for Claude Code lets Claude Code use your Firefox: open pages, read them, click, type, fill forms and take screenshots, with your sign-ins.\n\n<b>You stay in control</b>\n• Claude only uses tabs it opened (in an orange \"Claude\" tab group) and tabs you share from the toolbar button.\n• There is no \"run JavaScript\" tool. Claude can only use a fixed set of actions.\n• The bridge opens no network port. Web pages and other extensions cannot reach it.\n• Password values are never read.\n• Switch it off at any time from the toolbar button.\n\n<b>Setup</b>\nThis extension needs the free, open-source bridge program on your computer (Node.js 18 or later). See https://github.com/pies/claude-firefox-bridge for the 2-minute setup.\n\nThis is an independent project. It is not made by Anthropic or Mozilla."
+  },
+  "homepage": { "en-US": "https://github.com/pies/claude-firefox-bridge" },
+  "support_url": { "en-US": "https://github.com/pies/claude-firefox-bridge/issues" },
+  "version": {
+    "license": "MIT",
+    "approval_notes": "The extension talks only to its native messaging host (host/bridge.js in the GitHub repository, no dependencies), which Claude Code drives over MCP. content.js is injected on demand with tabs.executeScript({file}) only into tabs the user allowed. No remote code, no eval, no minified code, no build step: the submitted files are the source. To test: install the host with `node host/install.js` from https://github.com/pies/claude-firefox-bridge, then use the MCP tools from Claude Code, or run test/bridge.test.js."
+  }
+}

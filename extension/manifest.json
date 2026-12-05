@@ -1,0 +1,36 @@
+{
+  "manifest_version": 2,
+  "name": "Browser Bridge for Claude Code",
+  "version": "0.1.0",
+  "description": "Lets Claude Code read and use the Firefox tabs you give it: open pages, read them, click, type and take screenshots.",
+  "homepage_url": "https://github.com/pies/claude-firefox-bridge",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "permissions": [
+    "nativeMessaging",
+    "tabs",
+    "tabGroups",
+    "storage",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_icon": "icons/icon.svg",
+    "default_title": "Browser Bridge for Claude Code",
+    "default_popup": "popup/popup.html"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "claude-firefox-bridge@pies.github.io",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["websiteContent", "browsingActivity"]
+      }
+    }
+  }
+}
