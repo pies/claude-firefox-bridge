@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Browser Bridge for Claude Code",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lets Claude Code read and use the Firefox tabs you give it: open pages, read them, click, type and take screenshots.",
   "homepage_url": "https://github.com/pies/claude-firefox-bridge",
   "icons": {

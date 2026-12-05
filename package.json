@@ -1,6 +1,6 @@
 {
   "name": "claude-firefox-bridge",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Let Claude Code control the Firefox tabs you give it, through a Firefox extension and a local MCP server.",
   "license": "MIT",
   "private": true,
