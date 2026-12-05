@@ -138,6 +138,13 @@
     }
   }
 
+  // Fields whose value stays hidden like a password's: card details, one-time codes, and a password
+  // shown with "show password" (autocomplete says what a field is for).
+  function isSecret(el) {
+    const ac = (el.getAttribute('autocomplete') || '').toLowerCase().split(/\s+/);
+    return ac.some((t) => t.startsWith('cc-') || t === 'one-time-code' || t.endsWith('password'));
+  }
+
   function describe(el, role) {
     role = role || roleOf(el) || el.localName;
     let line = `[${refFor(el)}] ${role}`;
@@ -148,7 +155,7 @@
       const type = (el.getAttribute('type') || '').toLowerCase();
       if (type === 'checkbox' || type === 'radio') {
         if (el.checked) line += ' checked';
-      } else if (type === 'password') {
+      } else if (type === 'password' || isSecret(el)) {
         if (el.value) line += ' value=(hidden)';
       } else if (el.value) {
         line += ` value="${clean(el.value, 80)}"`;

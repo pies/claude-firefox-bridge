@@ -39,8 +39,18 @@ function hasClaude() {
   return spawnSync(isWin ? 'where' : 'which', ['claude'], { stdio: 'ignore' }).status === 0;
 }
 
+// On Windows claude is a .cmd script, so it runs through the shell: quote what has spaces
+// (C:\Program Files\nodejs\node.exe).
 function claude(args) {
-  return spawnSync('claude', args, { stdio: 'pipe', encoding: 'utf8', shell: isWin });
+  const quoted = isWin ? args.map((a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a)) : args;
+  return spawnSync('claude', quoted, { stdio: 'pipe', encoding: 'utf8', shell: isWin });
+}
+
+// Whether Claude Code has an MCP server with this name, and whether it is this bridge.
+function existingServer() {
+  const r = claude(['mcp', 'get', MCP_NAME]);
+  if (r.status !== 0) return 'none';
+  return (r.stdout || '').includes(BRIDGE) ? 'ours' : 'other';
 }
 
 function install(registerClaude) {
@@ -68,8 +78,12 @@ function install(registerClaude) {
   console.log(`Native messaging host registered: ${manifestPath}`);
 
   const mcpArgs = [NODE, BRIDGE, 'mcp'];
-  if (registerClaude && hasClaude()) {
-    claude(['mcp', 'remove', MCP_NAME, '--scope', 'user']);
+  const existing = registerClaude && hasClaude() ? existingServer() : 'none';
+  if (existing === 'other') {
+    console.log(`Claude Code already has an MCP server named "${MCP_NAME}" that isn't this bridge; it was left as it is.`);
+    registerClaude = false;
+  } else if (registerClaude && hasClaude()) {
+    if (existing === 'ours') claude(['mcp', 'remove', MCP_NAME, '--scope', 'user']);
     const r = claude(['mcp', 'add', '--scope', 'user', MCP_NAME, '--', ...mcpArgs]);
     if (r.status === 0) {
       console.log(`Claude Code MCP server "${MCP_NAME}" registered for your user. Restart Claude Code to load it.`);
@@ -83,6 +97,7 @@ function install(registerClaude) {
   if (!registerClaude) {
     console.log('\nTo use it from Claude Code, run:');
     console.log(`  claude mcp add --scope user ${MCP_NAME} -- "${NODE}" "${BRIDGE}" mcp`);
+    console.log(`(with another name instead of "${MCP_NAME}" if you already have one by that name)`);
   }
 
   console.log('\nIf you move this folder or change your Node.js install, run this script again.');
@@ -96,7 +111,7 @@ function uninstall() {
     try { fs.unlinkSync(f); console.log(`Removed ${f}`); } catch { /* not there */ }
   }
   if (isWin) spawnSync('reg', ['delete', REG_KEY, '/f'], { stdio: 'ignore' });
-  if (hasClaude()) {
+  if (hasClaude() && existingServer() === 'ours') {
     const r = claude(['mcp', 'remove', MCP_NAME, '--scope', 'user']);
     if (r.status === 0) console.log(`Removed Claude Code MCP server "${MCP_NAME}"`);
   }

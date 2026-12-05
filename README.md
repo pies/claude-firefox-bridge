@@ -21,7 +21,8 @@ The extension can act as you on any site where you are signed in. These limits k
 - **No network port.** The bridge opens no HTTP or WebSocket port, so web pages cannot reach it. The socket is in a folder that only your user can open.
 - **No code execution.** There is no "run JavaScript" tool. Claude can only use the fixed actions listed below.
 - **No messages from other extensions.** The extension does not accept messages from other add-ons or from web pages.
-- **Only http and https.** Claude cannot open `about:`, `file:`, `javascript:` or `data:` URLs.
+- **Only http and https.** Claude cannot open `about:`, `file:`, `javascript:` or `data:` URLs. You can share a `file:` tab that you opened yourself.
+- **Hidden values.** Page reading shows form values, but not passwords, card details or one-time codes.
 - **Password values are never read.** `read_page` shows only that a password field has a value.
 - **You can switch it off.** Untick "Let Claude Code connect" in the popup to stop the bridge at once.
 
@@ -29,9 +30,10 @@ Claude Code also tells Claude to treat page content as untrusted, and to ask you
 
 ## Install
 
-You need Firefox 140 or later, Node.js 18 or later, and Claude Code. Linux and macOS are tested. Windows should work, but is not tested yet.
+You need Firefox 140 or later, Node.js 20 or later, and Claude Code. Linux and macOS are tested. Windows should work, but is not tested yet.
 
 1. Install the extension from [addons.mozilla.org](https://addons.mozilla.org/firefox/addon/browser-bridge-for-claude-code/).
+   If the listing is not there, load the extension yourself: open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and choose `extension/manifest.json` from the folder you clone in step 2. Firefox removes a temporary add-on when it closes.
 2. Install the bridge:
 
    ```sh
@@ -85,6 +87,8 @@ npm run build            # builds the .zip for addons.mozilla.org
 ```
 
 Run `node host/install.js` once first, so Firefox can find the bridge.
+
+If you publish your own copy of the extension, give it a new ID in `extension/manifest.json` (`browser_specific_settings.gecko.id`) and in `EXTENSION_ID` in `host/install.js`. Firefox starts the bridge only for the ID that `install.js` registers.
 
 ## Privacy
 

@@ -2,3 +2,4 @@ node_modules/
 dist/
 *.xpi
 .amo-upload-uuid
+publish.sh

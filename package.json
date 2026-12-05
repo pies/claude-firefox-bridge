@@ -5,10 +5,10 @@
   "license": "MIT",
   "private": true,
   "repository": "github:pies/claude-firefox-bridge",
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=20" },
   "scripts": {
     "setup": "node host/install.js",
-    "test": "node --test \"test/*.test.js\"",
+    "test": "node --test",
     "lint": "npx --yes web-ext@latest lint --source-dir extension",
     "build": "npx --yes web-ext@latest build --source-dir extension --artifacts-dir dist --overwrite-dest",
     "start:firefox": "npx --yes web-ext@latest run --source-dir extension"

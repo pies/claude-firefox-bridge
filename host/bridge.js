@@ -29,7 +29,17 @@ function stateDir() {
 
 function socketPath() {
   if (process.platform === 'win32') {
-    return `\\\\.\\pipe\\claude-firefox-bridge-${os.userInfo().username}`;
+    // Pipe names are global on Windows: a random part, kept in this user's folder, stops another
+    // user from creating the pipe first.
+    const file = path.join(stateDir(), 'pipe-name');
+    let id = '';
+    try { id = fs.readFileSync(file, 'utf8').trim(); } catch { /* first time */ }
+    if (!/^[0-9a-f]{32}$/.test(id)) {
+      fs.mkdirSync(stateDir(), { recursive: true });
+      id = require('crypto').randomBytes(16).toString('hex');
+      fs.writeFileSync(file, id + '\n');
+    }
+    return `\\\\.\\pipe\\claude-firefox-bridge-${id}`;
   }
   return path.join(stateDir(), 'bridge.sock');
 }
