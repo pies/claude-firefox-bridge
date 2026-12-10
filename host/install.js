@@ -50,7 +50,9 @@ function claude(args) {
 function existingServer() {
   const r = claude(['mcp', 'get', MCP_NAME]);
   if (r.status !== 0) return 'none';
-  return (r.stdout || '').includes(BRIDGE) ? 'ours' : 'other';
+  // Also count an entry from an older copy of this folder as ours, so that
+  // running the installer again after a move fixes the path.
+  return /host[\\/]bridge\.js"? mcp\b/.test(r.stdout || '') ? 'ours' : 'other';
 }
 
 function install(registerClaude) {
