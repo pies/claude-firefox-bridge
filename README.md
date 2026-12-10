@@ -24,6 +24,7 @@ The extension can act as you on any site where you are signed in. These limits k
 - **Only http and https.** Claude cannot open `about:`, `file:`, `javascript:` or `data:` URLs. You can share a `file:` tab that you opened yourself.
 - **Hidden values.** Page reading shows form values, but not passwords, card details or one-time codes.
 - **Password values are never read.** `read_page` shows only that a password field has a value.
+- **Only files you allow.** `set_file` can only upload files from the folders you list (see [Uploading files](#uploading-files)).
 - **You can switch it off.** Untick "Let Claude Code connect" in the popup to stop the bridge at once.
 
 Claude Code also tells Claude to treat page content as untrusted, and to ask you before it buys something, sends messages, deletes data or enters credentials. A web page can still try to trick an AI agent (prompt injection), so watch what Claude does on sites that matter.
@@ -66,7 +67,18 @@ To remove the bridge, run `node host/install.js --uninstall`.
 | `select_option` | Picks an option in a `<select>` |
 | `scroll` | Scrolls the page or an element, or scrolls an element into view |
 | `wait_for` | Waits until text or an element appears or disappears |
+| `set_file` | Attaches a local file to a file upload field, only from folders you allow |
 | `screenshot` | Takes a screenshot of the visible part of a tab |
+
+### Uploading files
+
+`set_file` can only use files in folders that you list in `~/.claude-firefox-bridge/allowed-paths`, one file or folder per line (`~` means your home folder, lines that start with `#` are comments). With no list, Claude cannot attach any file. For example:
+
+```
+~/Downloads/for-upload
+```
+
+The bridge follows symlinks before it checks the path, so a link inside an allowed folder cannot point to a file outside it. Files can be up to 700 KB.
 
 Ask Claude something like: *"Open the Firefox tab with my Jira board and list the tickets in To Do"*. Share the tab from the toolbar button first.
 

@@ -138,3 +138,44 @@ test('MCP tool calls reach the extension and come back', async (t) => {
   await once((r) => host.on('exit', r));
   assert.equal(fs.existsSync(path.join(dir, 'bridge.sock')), false);
 });
+
+test('set_file only reads files inside the allowed paths', (t) => {
+  const { readAllowedFile } = require('../host/bridge.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfb-files-'));
+  const old = process.env.CLAUDE_FIREFOX_BRIDGE_DIR;
+  process.env.CLAUDE_FIREFOX_BRIDGE_DIR = path.join(dir, 'state');
+  t.after(() => {
+    if (old === undefined) delete process.env.CLAUDE_FIREFOX_BRIDGE_DIR;
+    else process.env.CLAUDE_FIREFOX_BRIDGE_DIR = old;
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const ok = path.join(dir, 'ok');
+  const other = path.join(dir, 'ok-other');
+  fs.mkdirSync(ok);
+  fs.mkdirSync(other);
+  fs.mkdirSync(path.join(dir, 'state'));
+  fs.writeFileSync(path.join(ok, 'a.zip'), 'hello');
+  fs.writeFileSync(path.join(other, 'b.txt'), 'secret');
+  fs.writeFileSync(path.join(ok, 'big.bin'), Buffer.alloc(800 * 1024));
+
+  // Nothing is allowed until the user lists a path.
+  assert.throws(() => readAllowedFile(path.join(ok, 'a.zip')), /not in an allowed folder/);
+
+  fs.writeFileSync(path.join(dir, 'state', 'allowed-paths'), `# comment\n${ok}\nrelative/ignored\n`);
+  const f = readAllowedFile(path.join(ok, 'a.zip'));
+  assert.equal(f.name, 'a.zip');
+  assert.equal(f.mimeType, 'application/zip');
+  assert.equal(Buffer.from(f.data, 'base64').toString(), 'hello');
+
+  // A folder whose name starts the same, "..", and a symlink out of the folder are refused.
+  assert.throws(() => readAllowedFile(path.join(other, 'b.txt')), /not in an allowed folder/);
+  assert.throws(() => readAllowedFile(path.join(ok, '..', 'ok-other', 'b.txt')), /not in an allowed folder/);
+  if (process.platform !== 'win32') {
+    fs.symlinkSync(path.join(other, 'b.txt'), path.join(ok, 'link.txt'));
+    assert.throws(() => readAllowedFile(path.join(ok, 'link.txt')), /not in an allowed folder/);
+  }
+  assert.throws(() => readAllowedFile('a.zip'), /absolute path/);
+  assert.throws(() => readAllowedFile(ok), /not a file/);
+  assert.throws(() => readAllowedFile(path.join(ok, 'big.bin')), /limit is 700 KB/);
+  assert.throws(() => readAllowedFile(path.join(ok, 'missing.zip')), /not found/);
+});

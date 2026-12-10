@@ -155,6 +155,8 @@
       const type = (el.getAttribute('type') || '').toLowerCase();
       if (type === 'checkbox' || type === 'radio') {
         if (el.checked) line += ' checked';
+      } else if (type === 'file') {
+        if (el.files && el.files.length) line += ` files="${clean([...el.files].map((f) => f.name).join(', '), 80)}"`;
       } else if (type === 'password' || isSecret(el)) {
         if (el.value) line += ' value=(hidden)';
       } else if (el.value) {
@@ -445,6 +447,26 @@
     return { selected: clean(opt.label), value: opt.value };
   }
 
+  function setFile(args) {
+    const el = resolve(args);
+    if (el.localName !== 'input' || (el.getAttribute('type') || '').toLowerCase() !== 'file') {
+      throw new Error(`${describe(el)} is not a file upload field (<input type="file">).`);
+    }
+    if (el.disabled) throw new Error('This field is disabled.');
+    const { name, mimeType, lastModified, data } = args.file;
+    const bin = atob(data);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const list = new DataTransfer();
+    list.items.add(new File([bytes], name, { type: mimeType || '', lastModified: lastModified || Date.now() }));
+    centerOf(el);
+    flash(el);
+    el.files = list.files;
+    el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return { result: `attached ${name} (${bytes.length} bytes) to ${describe(el)}` };
+  }
+
   function scroll(args) {
     const el = resolve(args, { optional: true });
     if (el && !args.direction) {
@@ -483,7 +505,7 @@
     throw new Error(`Timed out after ${timeoutMs} ms waiting for ${selector || JSON.stringify(text)} to ${gone ? 'disappear' : 'appear'}.`);
   }
 
-  const commands = { clearFlashes, read, click, type, key: pressKey, select: selectOption, scroll, waitFor };
+  const commands = { clearFlashes, read, click, type, key: pressKey, select: selectOption, setFile, scroll, waitFor };
 
   browser.runtime.onMessage.addListener((msg, sender) => {
     if (!msg || !msg.claudeBridge || sender.id !== browser.runtime.id) return undefined;

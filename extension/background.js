@@ -102,13 +102,28 @@ async function markTab(id) {
   await browser.browserAction.setBadgeBackgroundColor({ tabId: id, color: '#c96442' }).catch(() => {});
 }
 
+const GROUP_TITLE = 'Claude';
+
+// A "Claude" group that is already open in the window, for example from before the extension restarted.
+async function findClaudeGroup(windowId) {
+  if (!browser.tabGroups || !browser.tabGroups.query) return undefined;
+  try {
+    const [group] = await browser.tabGroups.query({ windowId, title: GROUP_TITLE });
+    return group ? group.id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function addToGroup(tab) {
   if (!browser.tabs.group) return;
   try {
-    const existing = groupByWindow.get(tab.windowId);
+    let existing = groupByWindow.get(tab.windowId);
+    if (existing === undefined) existing = await findClaudeGroup(tab.windowId);
     if (existing !== undefined) {
       try {
         await browser.tabs.group({ tabIds: [tab.id], groupId: existing });
+        groupByWindow.set(tab.windowId, existing);
         return;
       } catch {
         groupByWindow.delete(tab.windowId);
@@ -117,7 +132,7 @@ async function addToGroup(tab) {
     const groupId = await browser.tabs.group({ tabIds: [tab.id], createProperties: { windowId: tab.windowId } });
     groupByWindow.set(tab.windowId, groupId);
     if (browser.tabGroups && browser.tabGroups.update) {
-      await browser.tabGroups.update(groupId, { title: 'Claude', color: 'orange' });
+      await browser.tabGroups.update(groupId, { title: GROUP_TITLE, color: 'orange' });
     }
   } catch (e) {
     console.warn('Could not group tab', e);
@@ -287,6 +302,12 @@ const handlers = {
     const tab = await getTab(args.tabId);
     const timeoutMs = Math.min(Math.max(Number(args.timeoutMs) || 10000, 0), 60000);
     return inPage(tab, 'waitFor', { ...args, timeoutMs });
+  },
+
+  async set_file(args) {
+    const f = args.file;
+    if (!f || typeof f.data !== 'string' || typeof f.name !== 'string') throw new Error('No file was sent.');
+    return inPage(await getTab(args.tabId), 'setFile', args);
   },
 
   async screenshot({ tabId }) {
